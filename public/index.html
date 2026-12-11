@@ -1,0 +1,107 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>SentinelaIR — Registro de Nuevo Incidente (P-03 / CU-02)</title>
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; background: #f3f6fa; margin: 0; padding: 24px; color: #1e293b; }
+    .card { max-width: 780px; margin: auto; background: #fff; border-radius: 10px; padding: 24px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+    h1 { color: #1f3864; font-size: 20px; margin-top: 0; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    label { font-weight: 600; font-size: 13px; display: block; margin-bottom: 4px; }
+    input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; }
+    .full { grid-column: 1 / -1; }
+    button { background: #1f3864; color: #fff; border: none; padding: 10px 18px; border-radius: 6px; font-weight: 600; cursor: pointer; margin-top: 14px; }
+    .msg { margin-top: 14px; padding: 10px; border-radius: 6px; font-size: 13px; display: none; }
+    .ok { background: #ecfdf5; color: #065f46; border: 1px solid #10b981; }
+    .err { background: #fef2f2; color: #991b1b; border: 1px solid #ef4444; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>SentinelaIR · Registrar Nuevo Incidente (CU-02 / RF-01)</h1>
+    <form id="formIncidente" class="grid">
+      <div>
+        <label>Titulo del incidente *</label>
+        <input type="text" id="titulo" required placeholder="Ej. Campana Phishing dirigida a Finanzas" />
+      </div>
+      <div>
+        <label>Fecha y hora de deteccion *</label>
+        <input type="datetime-local" id="fecha_deteccion" required />
+      </div>
+      <div>
+        <label>Tipo de incidente (RF-02) *</label>
+        <select id="id_tipo">
+          <option value="1">1 - Malware</option>
+          <option value="2" selected>2 - Phishing</option>
+          <option value="3">3 - Acceso no autorizado</option>
+          <option value="4">4 - DDoS</option>
+          <option value="5">5 - Fuga de datos</option>
+          <option value="6">6 - Otro</option>
+        </select>
+      </div>
+      <div>
+        <label>Nivel de severidad (RF-03) *</label>
+        <select id="severidad">
+          <option value="Crítico">Critico</option>
+          <option value="Alto" selected>Alto</option>
+          <option value="Medio">Medio</option>
+          <option value="Bajo">Bajo</option>
+        </select>
+      </div>
+      <div>
+        <label>Vector de origen *</label>
+        <input type="text" id="vector_origen" required placeholder="Correo electronico externo" />
+      </div>
+      <div>
+        <label>Nombre del reportante *</label>
+        <input type="text" id="reportante_nombre" required placeholder="Lic. Roberto Gomez" />
+      </div>
+      <div class="full">
+        <label>IDs de Activos Afectados (separados por coma) *</label>
+        <input type="text" id="activos_ids" required value="1, 2" />
+      </div>
+      <div class="full">
+        <label>Descripcion detallada *</label>
+        <textarea id="descripcion" rows="4" required placeholder="Detalle tecnico del evento..."></textarea>
+      </div>
+      <div class="full">
+        <button type="submit">Guardar Incidente</button>
+      </div>
+    </form>
+    <div id="resultado" class="msg"></div>
+  </div>
+  <script>
+    document.getElementById('formIncidente').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const box = document.getElementById('resultado');
+      const activos = document.getElementById('activos_ids').value.split(',').map(s => Number(s.trim())).filter(Boolean);
+      const payload = {
+        id_tipo: Number(document.getElementById('id_tipo').value),
+        id_usuario_reporta: 1,
+        titulo: document.getElementById('titulo').value,
+        fecha_deteccion: document.getElementById('fecha_deteccion').value,
+        severidad: document.getElementById('severidad').value,
+        vector_origen: document.getElementById('vector_origen').value,
+        reportante_nombre: document.getElementById('reportante_nombre').value,
+        activos_ids: activos,
+        descripcion: document.getElementById('descripcion').value
+      };
+      const resp = await fetch('/api/incidentes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await resp.json();
+      box.style.display = 'block';
+      if (data.ok) {
+        box.className = 'msg ok';
+        box.textContent = Folio generado:  | Estado:  | Alerta SMTP: ;
+      } else {
+        box.className = 'msg err';
+        box.textContent = Error: ;
+      }
+    });
+  </script>
+</body>
+</html>
