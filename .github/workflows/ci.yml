@@ -1,0 +1,52 @@
+﻿name: SentinelaIR CI Pipeline
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root_ci_password
+          MYSQL_DATABASE: sentinelair_db
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot_ci_password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - name: Descargar codigo del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Inicializar esquema y datos base en MySQL
+        run: |
+          mysql -h 127.0.0.1 -uroot -proot_ci_password sentinelair_db < DB/sentinelair_db.sql
+          mysql -h 127.0.0.1 -uroot -proot_ci_password sentinelair_db -e "INSERT IGNORE INTO usuario (id_usuario, id_rol, nombre_completo, correo, password_hash, activo) VALUES (1, 2, 'Ana Sofia Ruiz', 'ana.ruiz@sentinelair.org', '\$2b\$12\$hashEjemploSeguroBcrypt1234567890123456789012', 1); INSERT IGNORE INTO activo (id_activo, codigo_activo, nombre_activo, categoria, criticidad, ip_o_ubicacion, activo) VALUES (1, 'SRV-MAIL-01', 'Servidor Correo', 'Servidor', 'Crítica', '10.10.20.15', 1), (2, 'PC-FIN-02', 'Estacion Finanzas', 'Endpoint', 'Alta', '10.10.30.42', 1);"
+
+      - name: Ejecutar suite automatizada de pruebas QA
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_USER: root
+          DB_PASSWORD: root_ci_password
+          DB_NAME: sentinelair_db
+        run: npm test
