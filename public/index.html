@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <title>SentinelaIR — Registro de Nuevo Incidente (P-03 / CU-02)</title>
+  <title>SentinelaIR - Registro de Nuevo Incidente (P-03 / CU-02)</title>
   <style>
     body { font-family: 'Segoe UI', sans-serif; background: #f3f6fa; margin: 0; padding: 24px; color: #1e293b; }
     .card { max-width: 780px; margin: auto; background: #fff; border-radius: 10px; padding: 24px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
@@ -72,10 +72,10 @@
     <div id="resultado" class="msg"></div>
   </div>
   <script>
-    document.getElementById('formIncidente').addEventListener('submit', async (e) => {
+    document.getElementById('formIncidente').addEventListener('submit', async function (e) {
       e.preventDefault();
       const box = document.getElementById('resultado');
-      const activos = document.getElementById('activos_ids').value.split(',').map(s => Number(s.trim())).filter(Boolean);
+      const activos = document.getElementById('activos_ids').value.split(',').map(function (s) { return Number(s.trim()); }).filter(Boolean);
       const payload = {
         id_tipo: Number(document.getElementById('id_tipo').value),
         id_usuario_reporta: 1,
@@ -87,19 +87,25 @@
         activos_ids: activos,
         descripcion: document.getElementById('descripcion').value
       };
-      const resp = await fetch('/api/incidentes', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const data = await resp.json();
-      box.style.display = 'block';
-      if (data.ok) {
-        box.className = 'msg ok';
-        box.textContent = Folio generado:  | Estado:  | Alerta SMTP: ;
-      } else {
+      try {
+        const resp = await fetch('/api/incidentes', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await resp.json();
+        box.style.display = 'block';
+        if (data.ok) {
+          box.className = 'msg ok';
+          box.textContent = 'Folio generado: ' + data.data.folio + ' | Estado: ' + data.data.estado + ' | Alerta SMTP: ' + (data.data.notificacion_smtp_encolada ? 'Encolada' : 'No aplica');
+        } else {
+          box.className = 'msg err';
+          box.textContent = 'Error: ' + data.error;
+        }
+      } catch (err) {
+        box.style.display = 'block';
         box.className = 'msg err';
-        box.textContent = Error: ;
+        box.textContent = 'Error de conexion con el servidor: ' + err.message;
       }
     });
   </script>
